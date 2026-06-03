@@ -1,0 +1,1527 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wereldhitkaart</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f9fc;
+      --ink: #172026;
+      --muted: #67717d;
+      --line: #d9e0e7;
+      --panel: #ffffff;
+      --panel-strong: #edf3f7;
+      --teal: #0f9f9a;
+      --coral: #ef654f;
+      --gold: #e6aa22;
+      --blue: #516fe8;
+      --green: #3a9d63;
+      --bad: #bd3d35;
+      --shadow: 0 18px 50px rgba(20, 31, 45, 0.11);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        linear-gradient(120deg, rgba(81, 111, 232, 0.08), transparent 34%),
+        linear-gradient(235deg, rgba(15, 159, 154, 0.11), transparent 32%),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .topbar > *,
+    .layout > *,
+    .side {
+      min-width: 0;
+    }
+
+    .masthead,
+    .now-playing,
+    .controls,
+    .map-panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(217, 224, 231, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    .title-block {
+      min-width: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.15rem, 4.4vw, 4.25rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .subtitle {
+      max-width: 720px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.35vw, 1.18rem);
+      line-height: 1.5;
+    }
+
+    .source-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(104px, 1fr));
+      gap: 10px;
+      align-self: start;
+      min-width: 0;
+    }
+
+    .stat {
+      min-height: 86px;
+      padding: 13px;
+      border-radius: var(--radius);
+      background: var(--panel-strong);
+      border: 1px solid rgba(217, 224, 231, 0.75);
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .stat-label {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.25;
+    }
+
+    .now-playing {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+      min-height: 230px;
+      min-width: 0;
+    }
+
+    .spot-art {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: var(--radius);
+      object-fit: cover;
+      background: linear-gradient(135deg, rgba(15, 159, 154, 0.2), rgba(239, 101, 79, 0.2));
+      border: 1px solid var(--line);
+    }
+
+    .spot-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .eyebrow {
+      margin: 0;
+      color: var(--teal);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .spot-title {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.4vw, 2.35rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .spot-artist {
+      margin: -2px 0 0;
+      color: var(--muted);
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .tag {
+      min-height: 28px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #f0f4f8;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.2;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .icon-button,
+    .text-button {
+      border: 0;
+      border-radius: var(--radius);
+      min-height: 42px;
+      cursor: pointer;
+      transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      background: var(--ink);
+      color: white;
+    }
+
+    .icon-button svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 2.4;
+    }
+
+    .icon-button.secondary {
+      background: #e7edf2;
+      color: var(--ink);
+    }
+
+    .icon-button.is-playing {
+      background: var(--coral);
+    }
+
+    .icon-button:disabled,
+    .text-button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    .icon-button:hover:not(:disabled),
+    .text-button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 9px 20px rgba(23, 32, 38, 0.14);
+    }
+
+    .text-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 14px;
+      background: var(--blue);
+      color: white;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .text-button svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .text-button.alt {
+      background: #e8eef4;
+      color: var(--ink);
+    }
+
+    .player {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      margin-top: 4px;
+    }
+
+    .message {
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.35;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 332px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .side {
+      position: sticky;
+      top: 14px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .controls {
+      padding: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    input[type="search"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: white;
+      color: var(--ink);
+      outline: none;
+    }
+
+    input[type="search"] {
+      padding-left: 40px;
+    }
+
+    input[type="search"]:focus,
+    select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(15, 159, 154, 0.14);
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .progress {
+      height: 10px;
+      margin-top: 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e6ebf0;
+    }
+
+    .progress span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--gold), var(--coral));
+      transition: width 180ms ease;
+    }
+
+    .map-panel {
+      padding: 16px;
+    }
+
+    .mini-map {
+      display: grid;
+      gap: 12px;
+    }
+
+    .map-region {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+
+    .map-label {
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 26px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #c9d3dc;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(23, 32, 38, 0.08);
+    }
+
+    .dot.ready {
+      background: var(--teal);
+    }
+
+    .dot.loading {
+      background: var(--gold);
+    }
+
+    .dot.error {
+      background: #c4cbd3;
+      opacity: 0.55;
+    }
+
+    .dot.selected {
+      outline: 3px solid rgba(239, 101, 79, 0.28);
+      background: var(--coral);
+    }
+
+    .results-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .results-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0;
+    }
+
+    .results-count {
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+      gap: 12px;
+    }
+
+    .hit-card {
+      min-height: 304px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 12px 30px rgba(23, 32, 38, 0.08);
+    }
+
+    .card-art-wrap {
+      position: relative;
+      aspect-ratio: 1.9;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(81, 111, 232, 0.13), rgba(230, 170, 34, 0.15));
+    }
+
+    .card-art-wrap img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      filter: saturate(1.03);
+    }
+
+    .card-art-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.5));
+      pointer-events: none;
+    }
+
+    .country-badge {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      max-width: calc(100% - 20px);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 850;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      z-index: 1;
+    }
+
+    .country-code {
+      display: inline-grid;
+      place-items: center;
+      min-width: 30px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+    }
+
+    .card-body {
+      display: grid;
+      gap: 9px;
+      padding: 12px;
+    }
+
+    .rank-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .track-name {
+      margin: 0;
+      min-height: 46px;
+      font-size: 1.08rem;
+      line-height: 1.16;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .artist-name {
+      min-height: 34px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .card-actions .icon-button {
+      width: 40px;
+      min-height: 40px;
+    }
+
+    .status-card {
+      display: grid;
+      place-items: center;
+      min-height: 304px;
+      padding: 18px;
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.6);
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .skeleton::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+      animation: shimmer 1.25s infinite;
+      z-index: 2;
+    }
+
+    @keyframes shimmer {
+      to {
+        transform: translateX(100%);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1080px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        position: static;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: calc(100vw - 28px);
+        max-width: calc(100vw - 28px);
+        padding: 14px 0;
+      }
+
+      .masthead {
+        grid-template-columns: 1fr;
+        max-width: 100%;
+        padding: 18px;
+      }
+
+      .now-playing,
+      .controls,
+      .map-panel {
+        max-width: 100%;
+      }
+
+      .subtitle {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(104px, 1fr));
+      }
+
+      .now-playing {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      .spot-art {
+        width: min(128px, 42vw);
+      }
+
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .map-region {
+        grid-template-columns: 68px minmax(0, 1fr);
+      }
+
+      .grid {
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      }
+
+      .hit-card,
+      .status-card {
+        min-height: 286px;
+      }
+
+      .track-name {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="topbar" aria-label="Overzicht">
+      <div class="masthead">
+        <div class="title-block">
+          <h1>Wereldhitkaart</h1>
+          <p class="subtitle">Huidige nummer 1 per land, live uit de Apple Music hitlijsten. Speel een korte preview wanneer die beschikbaar is, of open de hit direct extern.</p>
+          <div class="source-line">
+            <span class="pill" id="freshness">Live feed</span>
+            <span class="pill" id="runState">Startklaar</span>
+          </div>
+        </div>
+        <div class="stats" aria-label="Statistieken">
+          <div class="stat">
+            <span class="stat-value" id="statLoaded">0</span>
+            <span class="stat-label">geladen nummer 1 hits</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="statCountries">0</span>
+            <span class="stat-label">landen en regio's</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="statArtists">0</span>
+            <span class="stat-label">unieke artiesten</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="statProgress">0%</span>
+            <span class="stat-label">wereldscan</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="now-playing" aria-label="Geselecteerde hit">
+        <img class="spot-art" id="spotArt" alt="" src="">
+        <div class="spot-copy">
+          <p class="eyebrow" id="spotCountry">Selectie</p>
+          <h2 class="spot-title" id="spotTitle">Kies een land</h2>
+          <p class="spot-artist" id="spotArtist">De eerste hits worden nu opgehaald.</p>
+          <div class="meta-row" id="spotMeta"></div>
+          <div class="action-row">
+            <button class="icon-button" id="spotPlay" type="button" title="Speel preview" aria-label="Speel preview" disabled></button>
+            <a class="icon-button secondary" id="spotOpen" href="#" target="_blank" rel="noopener" title="Open extern" aria-label="Open extern"></a>
+            <span class="message" id="spotMessage"></span>
+          </div>
+          <audio class="player" id="audioPlayer" controls preload="none"></audio>
+        </div>
+      </section>
+    </section>
+
+    <section class="layout">
+      <aside class="side" aria-label="Filters en wereldscan">
+        <section class="controls">
+          <div class="field">
+            <label for="search">Zoek</label>
+            <div class="input-wrap">
+              <span aria-hidden="true" id="searchIcon"></span>
+              <input id="search" type="search" autocomplete="off" placeholder="Land, artiest of nummer">
+            </div>
+          </div>
+          <div class="field">
+            <label for="region">Regio</label>
+            <select id="region">
+              <option value="all">Alle regio's</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort">Sortering</label>
+            <select id="sort">
+              <option value="country">Land</option>
+              <option value="artist">Artiest</option>
+              <option value="loaded">Eerst geladen</option>
+            </select>
+          </div>
+          <div class="control-grid">
+            <button class="text-button" id="loadAll" type="button"></button>
+            <button class="text-button alt" id="refresh" type="button"></button>
+          </div>
+          <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+        </section>
+
+        <section class="map-panel" aria-label="Landen">
+          <div class="mini-map" id="miniMap"></div>
+        </section>
+      </aside>
+
+      <section aria-label="Hits">
+        <div class="results-head">
+          <h2>Nummer 1 hits</h2>
+          <span class="results-count" id="resultCount">0 resultaten</span>
+        </div>
+        <div class="grid" id="grid"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const ICONS = {
+      play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5" fill="currentColor" stroke-linejoin="round"></polygon></svg>',
+      pause: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="currentColor" rx="1"></rect><rect x="14" y="5" width="4" height="14" fill="currentColor" rx="1"></rect></svg>',
+      link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.2 1.2"></path><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.2-1.2"></path></svg>',
+      refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2"></path><path d="M3 12A9 9 0 0 1 18.5 5.8"></path><path d="M18 2v4h4"></path><path d="M6 22v-4H2"></path></svg>',
+      globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 0 20"></path><path d="M12 2a15.3 15.3 0 0 0 0 20"></path></svg>',
+      search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>'
+    };
+
+    const COUNTRY_SETS = {
+      "Europa": [
+        "AL", "AD", "AM", "AT", "AZ", "BY", "BE", "BA", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
+        "GE", "DE", "GR", "HU", "IS", "IE", "IT", "XK", "LV", "LI", "LT", "LU", "MT", "MD", "ME", "NL",
+        "MK", "NO", "PL", "PT", "RO", "RU", "SM", "RS", "SK", "SI", "ES", "SE", "CH", "TR", "UA", "GB"
+      ],
+      "Afrika": [
+        "DZ", "AO", "BJ", "BW", "BF", "BI", "CV", "CM", "TD", "CG", "CD", "CI", "DJ", "EG", "GQ", "ER",
+        "ET", "GA", "GM", "GH", "GN", "GW", "KE", "LS", "LR", "LY", "MG", "MW", "ML", "MR", "MU", "MA",
+        "MZ", "NA", "NE", "NG", "RW", "ST", "SN", "SC", "SL", "SO", "ZA", "SS", "SZ", "TZ", "TG", "TN",
+        "UG", "ZM", "ZW"
+      ],
+      "Amerika": [
+        "AI", "AG", "AR", "BS", "BB", "BZ", "BM", "BO", "BR", "VG", "CA", "KY", "CL", "CO", "CR", "DM",
+        "DO", "EC", "SV", "GD", "GT", "GY", "HN", "JM", "MX", "MS", "NI", "PA", "PY", "PE", "PR", "KN",
+        "LC", "VC", "SR", "TT", "TC", "US", "UY", "VE"
+      ],
+      "Azie": [
+        "AE", "BH", "BT", "BN", "KH", "CN", "HK", "IN", "ID", "IL", "JP", "JO", "KZ", "KR", "KW", "KG",
+        "LA", "LB", "MO", "MY", "MV", "MN", "NP", "OM", "PK", "PH", "QA", "SA", "SG", "LK", "TW", "TJ",
+        "TH", "TM", "UZ", "VN", "YE"
+      ],
+      "Oceanie": [
+        "AU", "FJ", "FM", "KI", "MH", "NR", "NZ", "PG", "PW", "SB", "TO", "VU", "WS"
+      ]
+    };
+
+    const displayNames = new Intl.DisplayNames(["nl"], { type: "region" });
+    const fallbackNames = { XK: "Kosovo" };
+    const cacheTtl = 1000 * 60 * 60 * 3;
+    const chartCachePrefix = "wereldhitkaart-chart-";
+    const previewCachePrefix = "wereldhitkaart-preview-";
+
+    const countries = Object.entries(COUNTRY_SETS)
+      .flatMap(([region, codes]) => codes.map((code) => ({
+        code,
+        region,
+        name: fallbackNames[code] || displayNames.of(code) || code
+      })))
+      .sort((a, b) => a.name.localeCompare(b.name, "nl"));
+
+    const state = {
+      records: new Map(countries.map((country) => [country.code, {
+        country,
+        status: "idle",
+        hit: null,
+        error: null,
+        updated: null
+      }])),
+      selectedCode: "US",
+      query: "",
+      region: "all",
+      sort: "country",
+      loading: false,
+      loadAbort: null,
+      currentAudioCode: null,
+      progress: {
+        done: 0,
+        total: countries.length
+      }
+    };
+
+    const els = {
+      grid: document.getElementById("grid"),
+      search: document.getElementById("search"),
+      region: document.getElementById("region"),
+      sort: document.getElementById("sort"),
+      loadAll: document.getElementById("loadAll"),
+      refresh: document.getElementById("refresh"),
+      progressBar: document.getElementById("progressBar"),
+      resultCount: document.getElementById("resultCount"),
+      miniMap: document.getElementById("miniMap"),
+      statLoaded: document.getElementById("statLoaded"),
+      statCountries: document.getElementById("statCountries"),
+      statArtists: document.getElementById("statArtists"),
+      statProgress: document.getElementById("statProgress"),
+      freshness: document.getElementById("freshness"),
+      runState: document.getElementById("runState"),
+      spotArt: document.getElementById("spotArt"),
+      spotCountry: document.getElementById("spotCountry"),
+      spotTitle: document.getElementById("spotTitle"),
+      spotArtist: document.getElementById("spotArtist"),
+      spotMeta: document.getElementById("spotMeta"),
+      spotPlay: document.getElementById("spotPlay"),
+      spotOpen: document.getElementById("spotOpen"),
+      spotMessage: document.getElementById("spotMessage"),
+      audio: document.getElementById("audioPlayer"),
+      searchIcon: document.getElementById("searchIcon")
+    };
+
+    function init() {
+      els.searchIcon.innerHTML = ICONS.search;
+      els.spotPlay.innerHTML = ICONS.play;
+      els.spotOpen.innerHTML = ICONS.link;
+      els.loadAll.innerHTML = ICONS.globe + "<span>Laad wereld</span>";
+      els.refresh.innerHTML = ICONS.refresh + "<span>Ververs</span>";
+
+      Object.keys(COUNTRY_SETS).forEach((region) => {
+        const option = document.createElement("option");
+        option.value = region;
+        option.textContent = region;
+        els.region.append(option);
+      });
+
+      hydrateFromCache();
+      renderMap();
+      render();
+      bindEvents();
+
+      loadCountries(countries, { force: false });
+    }
+
+    function bindEvents() {
+      els.search.addEventListener("input", () => {
+        state.query = els.search.value.trim().toLowerCase();
+        render();
+      });
+
+      els.region.addEventListener("change", () => {
+        state.region = els.region.value;
+        render();
+      });
+
+      els.sort.addEventListener("change", () => {
+        state.sort = els.sort.value;
+        render();
+      });
+
+      els.loadAll.addEventListener("click", () => {
+        if (state.loading) {
+          state.loadAbort?.abort();
+          return;
+        }
+        loadCountries(countries, { force: false });
+      });
+
+      els.refresh.addEventListener("click", () => {
+        loadCountries(getVisibleCountries(), { force: true });
+      });
+
+      els.spotPlay.addEventListener("click", () => {
+        const selected = state.records.get(state.selectedCode);
+        if (selected?.hit) {
+          playPreview(selected);
+        }
+      });
+
+      els.audio.addEventListener("ended", () => {
+        state.currentAudioCode = null;
+        render();
+      });
+
+      els.audio.addEventListener("pause", () => {
+        if (els.audio.currentTime > 0 && els.audio.ended === false) {
+          state.currentAudioCode = null;
+          render();
+        }
+      });
+    }
+
+    function hydrateFromCache() {
+      const now = Date.now();
+      countries.forEach((country) => {
+        const cached = readStorage(chartCachePrefix + country.code);
+        if (!cached || now - cached.savedAt > cacheTtl || !cached.hit) {
+          return;
+        }
+        const record = state.records.get(country.code);
+        record.status = "ready";
+        record.hit = cached.hit;
+        record.updated = cached.updated;
+      });
+    }
+
+    async function loadCountries(countryList, options = {}) {
+      if (state.loading) {
+        state.loadAbort?.abort();
+      }
+
+      const force = Boolean(options.force);
+      const controller = new AbortController();
+      state.loadAbort = controller;
+      state.loading = true;
+
+      const list = countryList.filter((country) => {
+        const record = state.records.get(country.code);
+        if (force) return true;
+        return record.status !== "ready" && record.status !== "loading";
+      });
+
+      state.progress = { done: 0, total: list.length || countryList.length };
+      updateRunState(list.length ? "Laden..." : "Alles staat klaar");
+      updateControls();
+
+      list.forEach((country) => {
+        const record = state.records.get(country.code);
+        record.status = "loading";
+        record.error = null;
+      });
+      render();
+
+      let index = 0;
+      const concurrency = 8;
+      const workers = Array.from({ length: Math.min(concurrency, Math.max(1, list.length)) }, async () => {
+        while (index < list.length && !controller.signal.aborted) {
+          const country = list[index++];
+          await loadCountry(country, { signal: controller.signal, force });
+          state.progress.done += 1;
+          renderStats();
+          renderMap();
+        }
+      });
+
+      try {
+        await Promise.all(workers);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error(error);
+        }
+      } finally {
+        state.loading = false;
+        state.loadAbort = null;
+        updateRunState(controller.signal.aborted ? "Gepauzeerd" : "Bijgewerkt");
+        updateControls();
+        render();
+      }
+    }
+
+    async function loadCountry(country, { signal, force }) {
+      const record = state.records.get(country.code);
+      try {
+        if (!force) {
+          const cached = readStorage(chartCachePrefix + country.code);
+          if (cached && Date.now() - cached.savedAt < cacheTtl && cached.hit) {
+            record.status = "ready";
+            record.hit = cached.hit;
+            record.updated = cached.updated;
+            renderCard(country.code);
+            return;
+          }
+        }
+
+        const data = await fetchJson(chartUrls(country.code), { signal, cache: "no-store" });
+        const rawHit = data.feed?.results?.[0];
+        if (!rawHit) {
+          throw new Error("Geen hitlijst");
+        }
+
+        const hit = {
+          id: rawHit.id,
+          name: rawHit.name,
+          artistName: rawHit.artistName,
+          artistUrl: rawHit.artistUrl,
+          url: rawHit.url,
+          artworkUrl100: rawHit.artworkUrl100,
+          artwork: upscaleArtwork(rawHit.artworkUrl100, 420),
+          genre: rawHit.genres?.[0]?.name || "Music",
+          releaseDate: rawHit.releaseDate || "",
+          advisory: rawHit.contentAdvisoryRating || "",
+          countryCode: country.code
+        };
+
+        record.status = "ready";
+        record.hit = hit;
+        record.updated = data.feed?.updated || "";
+        record.error = null;
+
+        writeStorage(chartCachePrefix + country.code, {
+          savedAt: Date.now(),
+          updated: record.updated,
+          hit
+        });
+
+        if (!state.selectedCode || state.selectedCode === country.code || countReady() === 1) {
+          state.selectedCode = country.code;
+        }
+      } catch (error) {
+        if (error.name === "AbortError") {
+          return;
+        }
+        record.status = "error";
+        record.error = error.message || "Niet beschikbaar";
+        record.hit = null;
+      }
+      renderCard(country.code);
+    }
+
+    function chartUrls(code) {
+      const country = code.toLowerCase();
+      return [
+        `/api/chart?country=${encodeURIComponent(country)}`,
+        `https://rss.applemarketingtools.com/api/v2/${country}/music/most-played/1/songs.json`
+      ];
+    }
+
+    function previewUrls(record) {
+      const hit = record.hit;
+      const term = encodeURIComponent(`${hit.name} ${hit.artistName}`);
+      const country = record.country.code.toLowerCase();
+      return [
+        `/api/preview?term=${term}&country=${encodeURIComponent(country)}`,
+        `https://itunes.apple.com/search?term=${term}&country=${country}&entity=song&limit=5`
+      ];
+    }
+
+    async function fetchJson(urls, options = {}) {
+      let lastError = null;
+      for (const url of urls) {
+        try {
+          const response = await fetch(url, options);
+          if (!response.ok) {
+            const contentType = response.headers.get("Content-Type") || "";
+            if (url.startsWith("/api/") && contentType.includes("application/json")) {
+              const body = await response.json().catch(() => null);
+              const terminalError = new Error(body?.error || "Feed niet beschikbaar");
+              terminalError.terminal = true;
+              throw terminalError;
+            }
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (error) {
+          if (error.name === "AbortError") {
+            throw error;
+          }
+          if (error.terminal) {
+            throw error;
+          }
+          lastError = error;
+        }
+      }
+      throw lastError || new Error("Niet bereikbaar");
+    }
+
+    async function playPreview(record) {
+      if (!record?.hit) return;
+
+      if (state.currentAudioCode === record.country.code && !els.audio.paused) {
+        els.audio.pause();
+        return;
+      }
+
+      selectCountry(record.country.code);
+      setSpotMessage("Preview zoeken...");
+      setPlayButtonsBusy(record.country.code, true);
+
+      try {
+        const previewUrl = await getPreview(record);
+        if (!previewUrl) {
+          setSpotMessage("Geen preview gevonden; externe link geopend.");
+          window.open(record.hit.url, "_blank", "noopener");
+          return;
+        }
+
+        state.currentAudioCode = record.country.code;
+        els.audio.src = previewUrl;
+        await els.audio.play();
+        setSpotMessage("Speelt korte preview.");
+      } catch (error) {
+        setSpotMessage("Preview kon niet starten; open extern.");
+      } finally {
+        setPlayButtonsBusy(record.country.code, false);
+        render();
+      }
+    }
+
+    async function getPreview(record) {
+      const cacheKey = previewCachePrefix + record.country.code + "-" + record.hit.id;
+      const cached = readStorage(cacheKey);
+      if (cached && cached.previewUrl !== undefined) {
+        return cached.previewUrl;
+      }
+
+      const data = await fetchJson(previewUrls(record));
+      const results = Array.isArray(data.results) ? data.results : [];
+      const hitName = normalizeText(record.hit.name);
+      const artistName = normalizeText(record.hit.artistName);
+      const best = results
+        .filter((item) => item.previewUrl)
+        .map((item) => {
+          const titleScore = normalizeText(item.trackName) === hitName ? 4 : normalizeText(item.trackName).includes(hitName) ? 2 : 0;
+          const artistScore = normalizeText(item.artistName) === artistName ? 4 : artistName.includes(normalizeText(item.artistName)) ? 2 : 0;
+          return { item, score: titleScore + artistScore };
+        })
+        .sort((a, b) => b.score - a.score)[0]?.item;
+
+      const previewUrl = best?.previewUrl || "";
+      writeStorage(cacheKey, {
+        savedAt: Date.now(),
+        previewUrl
+      });
+      return previewUrl;
+    }
+
+    function normalizeText(value) {
+      return String(value || "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .replace(/[^\p{Letter}\p{Number} ]/gu, "")
+        .trim();
+    }
+
+    function upscaleArtwork(url, size) {
+      if (!url) return "";
+      return url.replace(/\/\d+x\d+bb\.(jpg|png)$/i, `/${size}x${size}bb.$1`);
+    }
+
+    function render() {
+      renderStats();
+      renderSpotlight();
+      renderMap();
+      renderGrid();
+      updateControls();
+    }
+
+    function renderStats() {
+      const ready = countReady();
+      const artists = new Set([...state.records.values()].filter((record) => record.hit).map((record) => record.hit.artistName));
+      const total = countries.length;
+      const progressTotal = state.progress.total || total;
+      const progressDone = state.progress.total ? state.progress.done : ready;
+      const pct = progressTotal ? Math.round((progressDone / progressTotal) * 100) : 100;
+      const newest = newestUpdate();
+
+      els.statLoaded.textContent = String(ready);
+      els.statCountries.textContent = String(total);
+      els.statArtists.textContent = String(artists.size);
+      els.statProgress.textContent = `${Math.min(100, pct)}%`;
+      els.progressBar.style.width = `${Math.min(100, pct)}%`;
+      els.freshness.textContent = newest ? `Feed: ${newest}` : "Live feed";
+    }
+
+    function renderSpotlight() {
+      const record = state.records.get(state.selectedCode);
+      const hit = record?.hit;
+      const isPlayable = Boolean(hit);
+      const isPlaying = state.currentAudioCode === record?.country.code && !els.audio.paused;
+
+      els.spotPlay.disabled = !isPlayable;
+      els.spotPlay.innerHTML = isPlaying ? ICONS.pause : ICONS.play;
+      els.spotPlay.classList.toggle("is-playing", isPlaying);
+      els.spotOpen.classList.toggle("hidden", !hit);
+      els.spotOpen.href = hit?.url || "#";
+
+      if (!record || !hit) {
+        els.spotArt.removeAttribute("src");
+        els.spotCountry.textContent = "Selectie";
+        els.spotTitle.textContent = "Kies een land";
+        els.spotArtist.textContent = "De wereldscan loopt op de achtergrond.";
+        els.spotMeta.innerHTML = "";
+        return;
+      }
+
+      els.spotArt.src = hit.artwork || "";
+      els.spotArt.alt = `Albumhoes van ${hit.name}`;
+      els.spotCountry.textContent = `${record.country.name} · ${record.country.code}`;
+      els.spotTitle.textContent = hit.name;
+      els.spotArtist.textContent = hit.artistName;
+      els.spotMeta.innerHTML = [
+        hit.genre,
+        hit.releaseDate ? yearMonthDay(hit.releaseDate) : "",
+        record.updated ? `Chart ${shortDate(record.updated)}` : ""
+      ].filter(Boolean).map((value) => `<span class="tag">${escapeHtml(value)}</span>`).join("");
+    }
+
+    function renderGrid() {
+      const visibleRecords = getVisibleRecords();
+      els.resultCount.textContent = `${visibleRecords.length} resultaten`;
+
+      if (!visibleRecords.length) {
+        els.grid.innerHTML = '<div class="status-card">Geen resultaten voor deze filters.</div>';
+        return;
+      }
+
+      els.grid.innerHTML = visibleRecords.map(cardTemplate).join("");
+
+      els.grid.querySelectorAll("[data-select]").forEach((button) => {
+        button.addEventListener("click", () => selectCountry(button.dataset.select));
+      });
+
+      els.grid.querySelectorAll("[data-play]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const record = state.records.get(button.dataset.play);
+          playPreview(record);
+        });
+      });
+    }
+
+    function renderCard(code) {
+      const node = els.grid.querySelector(`[data-card="${code}"]`);
+      if (!node) {
+        renderGrid();
+        return;
+      }
+      const record = state.records.get(code);
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = cardTemplate(record);
+      node.replaceWith(wrapper.firstElementChild);
+      const replacement = els.grid.querySelector(`[data-card="${code}"]`);
+      replacement?.querySelector("[data-select]")?.addEventListener("click", () => selectCountry(code));
+      replacement?.querySelector("[data-play]")?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        playPreview(record);
+      });
+      renderSpotlight();
+    }
+
+    function cardTemplate(record) {
+      const country = record.country;
+      const selected = state.selectedCode === country.code;
+      const loading = record.status === "loading";
+      const playable = Boolean(record.hit);
+      const hit = record.hit || {};
+      const isPlaying = state.currentAudioCode === country.code && !els.audio.paused;
+      const art = hit.artwork || "";
+      const title = hit.name || (loading ? "Laden..." : "Geen chart-feed");
+      const artist = hit.artistName || (record.error || "Niet beschikbaar in deze bron");
+      const genre = hit.genre || country.region;
+
+      return `
+        <article class="hit-card ${loading ? "skeleton" : ""}" data-card="${country.code}">
+          <button class="card-art-wrap" data-select="${country.code}" type="button" title="${escapeHtml(country.name)}" aria-label="Selecteer ${escapeHtml(country.name)}">
+            ${art ? `<img src="${escapeHtml(art)}" alt="">` : ""}
+            <span class="country-badge">
+              <span class="country-code">${escapeHtml(country.code)}</span>
+              <span>${escapeHtml(country.name)}</span>
+            </span>
+          </button>
+          <div class="card-body">
+            <div class="rank-line">
+              <span>#1</span>
+              <span>${escapeHtml(genre)}</span>
+            </div>
+            <h3 class="track-name">${escapeHtml(title)}</h3>
+            <div class="artist-name">${escapeHtml(artist)}</div>
+            <div class="card-actions">
+              <button class="icon-button ${isPlaying ? "is-playing" : ""}" data-play="${country.code}" type="button" title="Speel preview" aria-label="Speel preview" ${playable ? "" : "disabled"}>
+                ${isPlaying ? ICONS.pause : ICONS.play}
+              </button>
+              ${playable ? `<a class="icon-button secondary" href="${escapeHtml(hit.url)}" target="_blank" rel="noopener" title="Open extern" aria-label="Open extern">${ICONS.link}</a>` : ""}
+              ${selected ? '<span class="tag">Geselecteerd</span>' : ""}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMap() {
+      els.miniMap.innerHTML = Object.entries(COUNTRY_SETS).map(([region, codes]) => {
+        const dots = codes.map((code) => {
+          const record = state.records.get(code);
+          const classes = ["dot", record?.status || "idle", state.selectedCode === code ? "selected" : ""].filter(Boolean).join(" ");
+          const name = record?.country.name || code;
+          return `<button class="${classes}" type="button" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}" data-dot="${code}"></button>`;
+        }).join("");
+        return `
+          <div class="map-region">
+            <div class="map-label">${escapeHtml(region)}</div>
+            <div class="dots">${dots}</div>
+          </div>
+        `;
+      }).join("");
+
+      els.miniMap.querySelectorAll("[data-dot]").forEach((button) => {
+        button.addEventListener("click", () => selectCountry(button.dataset.dot));
+      });
+    }
+
+    function selectCountry(code) {
+      state.selectedCode = code;
+      const record = state.records.get(code);
+      if (record?.status === "idle" || record?.status === "error") {
+        loadCountries([record.country], { force: record.status === "error" });
+      }
+      render();
+    }
+
+    function getVisibleRecords() {
+      const query = state.query;
+      return [...state.records.values()]
+        .filter((record) => state.region === "all" || record.country.region === state.region)
+        .filter((record) => {
+          if (!query) return true;
+          const haystack = [
+            record.country.name,
+            record.country.code,
+            record.country.region,
+            record.hit?.name,
+            record.hit?.artistName,
+            record.hit?.genre
+          ].filter(Boolean).join(" ").toLowerCase();
+          return haystack.includes(query);
+        })
+        .sort(sortRecords);
+    }
+
+    function getVisibleCountries() {
+      return getVisibleRecords().map((record) => record.country);
+    }
+
+    function sortRecords(a, b) {
+      if (state.sort === "artist") {
+        return (a.hit?.artistName || "zzzz").localeCompare(b.hit?.artistName || "zzzz", "nl") || a.country.name.localeCompare(b.country.name, "nl");
+      }
+      if (state.sort === "loaded") {
+        const score = { ready: 0, loading: 1, idle: 2, error: 3 };
+        return score[a.status] - score[b.status] || a.country.name.localeCompare(b.country.name, "nl");
+      }
+      return a.country.name.localeCompare(b.country.name, "nl");
+    }
+
+    function countReady() {
+      return [...state.records.values()].filter((record) => record.status === "ready").length;
+    }
+
+    function newestUpdate() {
+      const dates = [...state.records.values()]
+        .map((record) => record.updated)
+        .filter(Boolean)
+        .map((date) => new Date(date))
+        .filter((date) => !Number.isNaN(date.getTime()))
+        .sort((a, b) => b - a);
+      return dates[0] ? shortDate(dates[0]) : "";
+    }
+
+    function updateControls() {
+      els.loadAll.innerHTML = state.loading ? ICONS.pause + "<span>Pauze</span>" : ICONS.globe + "<span>Laad wereld</span>";
+      els.refresh.disabled = state.loading;
+    }
+
+    function updateRunState(value) {
+      els.runState.textContent = value;
+    }
+
+    function setSpotMessage(value) {
+      els.spotMessage.textContent = value;
+    }
+
+    function setPlayButtonsBusy(code, busy) {
+      document.querySelectorAll(`[data-play="${code}"]`).forEach((button) => {
+        button.disabled = busy;
+      });
+      if (state.selectedCode === code) {
+        els.spotPlay.disabled = busy;
+      }
+    }
+
+    function shortDate(value) {
+      const date = value instanceof Date ? value : new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return new Intl.DateTimeFormat("nl", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+    }
+
+    function yearMonthDay(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return new Intl.DateTimeFormat("nl", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+    }
+
+    function readStorage(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key));
+      } catch {
+        return null;
+      }
+    }
+
+    function writeStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // Cache is optional; the app can run without it.
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    init();
+  </script>
+</body>
+</html>
